@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-84a57ce2.js";
+            window.path_to_searchindex_js = "searchindex-cb373427.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-33d0ef55.js"></script>
@@ -239,6 +239,18 @@ and a <a href="https://github.com/jsinger67/parol/tree/main/crates/parol-ls">Lan
 <li>Optional support for LALR(1) grammars in addition to LL(k)</li>
 <li>Features that Lelek never received</li>
 </ul>
+<h2 id="the-little-sister-prl"><a class="header" href="#the-little-sister-prl">The Little Sister: <code>prl</code></a></h2>
+<p>More recently, I did something bold: using local AI, I rebuilt the entire stack from scratch —
+generator and runtime alike — in about five days. That is roughly the level of development it took
+me about five years to reach with <code>parol</code> alone.</p>
+<p>The result is <a href="https://github.com/jsinger67/prl"><code>prl</code></a>, <code>parol</code>’s little sister: functionally
+equivalent to <code>parol</code> version 5, with significantly fewer dependencies and at least on par in terms
+of speed. A <code>parol</code> user might well consider using it as a drop-in replacement — see its
+<a href="https://github.com/jsinger67/prl/blob/main/docs/migration-from-parol.md">migration guide</a> for the
+full comparison. Known gaps: no C# target and no language server, although <a href="https://github.com/jsinger67/parol/tree/main/crates/parol-ls"><code>parol-ls</code></a>
+is fully compatible and usable with <code>prl</code> grammars.</p>
+<p>The development happened with VS Code and the Claude Code extension, plus Unsloth Desktop running
+the local model <code>unsloth/Qwen4-35B-A3B-GGUF</code> (<code>UD-IQ1_M</code>).</p>
 <hr>
 <ol class="footnote-definition">
 <li id="footnote-2">

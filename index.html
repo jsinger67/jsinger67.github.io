@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-84a57ce2.js";
+            window.path_to_searchindex_js = "searchindex-cb373427.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-33d0ef55.js"></script>
@@ -214,6 +214,12 @@ a <a href="https://github.com/jsinger67/parol/tree/main/crates/parol-ls">Languag
 <p>Generated parsers can recover from syntax errors automatically. This means the parser does not stop
 parsing after the first syntax error, but instead tries to synchronize with the input and continue
 analysis.</p>
+<h2 id="a-little-sister-prl"><a class="header" href="#a-little-sister-prl">A Little Sister: <code>prl</code></a></h2>
+<p><a href="https://github.com/jsinger67/prl"><code>prl</code></a> is <code>parol</code>’s little sister — a from-scratch rewrite of
+<code>parol</code> and <code>parol_runtime</code> that generates functionally equivalent parsers for Rust only, with
+significantly fewer dependencies and comparable speed. If you are looking for a drop-in replacement
+for <code>parol</code>, <code>prl</code> is worth a look; its repository includes
+<a href="https://github.com/jsinger67/prl/blob/main/docs/migration-from-parol.md">a migration guide from parol 5.x</a>.</p>
 
                     </main>
 
