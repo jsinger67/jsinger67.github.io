@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cb373427.js";
+            window.path_to_searchindex_js = "searchindex-ee524282.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-33d0ef55.js"></script>
+        <script src="toc-d4217ed7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -391,7 +391,228 @@ It provides syntax highlighting, folding, and language icons, which will be usef
 installed separately.</p>
 <pre><code class="language-shell">cargo install --force parol-ls
 </code></pre>
+<p>The extension exposes language server settings, for example the lookahead limit
+(<code>parol-vscode.max_k</code>) and formatting options (<code>parol-vscode.formatting.*</code>).</p>
+<p>For Neovim, Helix, Emacs, and Zed, see <a href="#editor-support">Editor Support</a>.</p>
 </blockquote>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="editor-support"><a class="header" href="#editor-support">Editor Support</a></h1>
+<p><code>parol</code> ships a <a href="https://github.com/jsinger67/parol/tree/main/crates/parol-ls">Language Server</a> called <code>parol-ls</code>.
+It is a standard LSP server that understands Parol grammar description files (<code>.par</code>).
+VS Code users get syntax highlighting, folding, and language icons through the
+<a href="https://marketplace.visualstudio.com/items?itemName=jsinger67.parol-vscode">parol-vscode extension</a>.</p>
+<p>This page shows how to use <code>parol-ls</code> with other popular editors: Neovim, Helix, Emacs, and Zed.
+The setups only require a standard LSP client plugin and the <code>parol-ls</code> binary — there is no
+editor-specific code involved.</p>
+<h2 id="installing-the-language-server"><a class="header" href="#installing-the-language-server">Installing the Language Server</a></h2>
+<p>Install <code>parol-ls</code> from crates.io:</p>
+<pre><code class="language-shell">cargo install --force parol-ls
+</code></pre>
+<p>Verify the installation:</p>
+<pre><code class="language-shell">parol-ls -V
+</code></pre>
+<p>If the tool is not found, make sure that your PATH includes <code>~/.cargo/bin</code>.</p>
+<blockquote>
+<p><strong>Important: transport mode.</strong> By default, <code>parol-ls</code> listens on a TCP socket
+(<code>127.0.0.1:7061</code>), which is what the VS Code extension uses. All editor setups below start the
+server with <code>--stdio</code>, the transport mode understood by Neovim, Helix, Emacs (eglot/lsp-mode), and
+most other LSP clients.</p>
+</blockquote>
+<p>The server accepts a lookahead limit via <code>-k</code>/<code>--lookahead</code> (default: 3). Higher values give more
+accurate results for grammars with long right-hand sides, but can slow the server down considerably
+for complex grammars.</p>
+<h2 id="server-features"><a class="header" href="#server-features">Server Features</a></h2>
+<p>Currently supported LSP features:</p>
+<ul>
+<li>Diagnostics: syntax errors of the grammar are reported as you type</li>
+<li>Go to definition of non-terminal symbols and tokens</li>
+<li>Hover information</li>
+<li>Document symbols (production list)</li>
+<li>Renaming non-terminal symbols (except the start symbol)</li>
+<li>Formatting the whole document</li>
+<li>Code actions</li>
+</ul>
+<p>Known limitations:</p>
+<ul>
+<li><strong>No completion.</strong> The server does not provide <code>textDocument/completion</code>.</li>
+<li><strong>No syntax highlighting via LSP.</strong> Semantic tokens are not implemented. For editors based on
+<a href="https://tree-sitter.github.io/">Tree-sitter</a> (Neovim, Helix, Zed), syntax highlighting can be
+provided by the community grammar
+<a href="https://github.com/jsinger67/tree-sitter-parol">tree-sitter-parol</a>.</li>
+</ul>
+<h3 id="configurable-settings"><a class="header" href="#configurable-settings">Configurable Settings</a></h3>
+<p>The server reads the following settings from LSP initialization options and configuration changes
+(the VS Code extension exposes them as <code>parol-vscode.*</code> settings):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>max_k</code></td><td>3</td><td>Lookahead limit used by the server</td></tr>
+<tr><td><code>formatting.empty_line_after_prod</code></td><td>true</td><td>Insert an empty line after each production</td></tr>
+<tr><td><code>formatting.prod_semicolon_on_nl</code></td><td>true</td><td>Place the terminating semicolon on a new line</td></tr>
+<tr><td><code>formatting.max_line_length</code></td><td>100</td><td>Maximum line length for formatted output</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="neovim"><a class="header" href="#neovim">Neovim</a></h2>
+<p>Neovim 0.11 or newer provides built-in LSP support with <code>vim.lsp.config()</code> and <code>vim.lsp.enable()</code>.
+Add the following to your Neovim configuration (e. g. <code>init.lua</code>):</p>
+<pre><code class="language-lua">-- Register the .par file extension with a dedicated filetype
+vim.filetype.add({
+  extension = {
+    par = "parol",
+  },
+})
+
+-- Configure and enable the parol language server
+vim.lsp.config("parol_ls", {
+  cmd = { "parol-ls", "--stdio" },
+  filetypes = { "parol" },
+  root_markers = { ".git" },
+})
+vim.lsp.enable("parol_ls")
+</code></pre>
+<p>If <code>parol-ls</code> is not on your PATH, use the absolute path to the binary, e. g.
+<code>cmd = { vim.fn.stdpath("data") .. "/../parol-ls", "--stdio" }</code> or install it into <code>~/.cargo/bin</code>
+and make sure that directory is visible to Neovim (GUI apps on some platforms do not inherit your
+shell PATH).</p>
+<p>Verify the setup:</p>
+<pre><code class="language-nvim">:checkhealth vim.lsp
+</code></pre>
+<p>Open any <code>.par</code> file and run:</p>
+<pre><code class="language-nvim">:lua print(vim.inspect(vim.lsp.get_clients({ bufnr = 0 })))
+</code></pre>
+<p>You should see a client named <code>parol_ls</code>. For older Neovim versions (&lt; 0.11), start the server
+manually with <code>vim.lsp.start()</code>, passing the same options.</p>
+<h2 id="helix"><a class="header" href="#helix">Helix</a></h2>
+<p>Helix supports custom languages and external language servers via its <code>languages.toml</code> file in the
+configuration directory (<code>~/.config/helix/languages.toml</code> on Linux, <code>%APPDATA%\helix\languages.toml</code>
+on Windows). The same file can also be placed project-local in a <code>.helix</code> folder next to your
+grammar files:</p>
+<pre><code class="language-toml"># languages.toml
+
+[language-server.parol-ls]
+command = "parol-ls"
+args = ["--stdio"]
+
+[[language]]
+name = "parol"
+scope = "source.parol"
+file-types = ["par"]
+language-servers = [ "parol-ls" ]
+</code></pre>
+<p>Verify that Helix finds the server with:</p>
+<pre><code class="language-shell">hx --health parol
+</code></pre>
+<p>Note that Helix highlights code with Tree-sitter grammars only; without a <code>tree-sitter-parol</code>
+grammar integration, <code>.par</code> files are shown unhighlighted, but all LSP features listed above work.</p>
+<h2 id="emacs"><a class="header" href="#emacs">Emacs</a></h2>
+<p>Emacs ships the <code>eglot</code> LSP client as a built-in package (since Emacs 29). Add the following to
+your initialization file:</p>
+<pre><code class="language-elisp">(require 'eglot)
+
+(define-derived-mode parol-mode prog-mode "Parol"
+  "Major mode for Parol grammar files.")
+
+(add-to-list 'auto-mode-alist '("\\.par\\'" . parol-mode))
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               `(parol-mode . ("parol-ls" "--stdio")))
+  (add-hook 'parol-mode-hook #'eglot-ensure))
+</code></pre>
+<p>Opening a <code>.par</code> file now starts <code>parol-ls</code> automatically via eglot; if that does not happen, run
+<code>M-x eglot</code>. If you prefer <a href="https://github.com/emacs-lsp/lsp-mode">lsp-mode</a>, register the server
+with <code>lsp-register-client</code> in the same way (command <code>parol-ls</code>, arguments <code>--stdio</code>).</p>
+<h2 id="zed"><a class="header" href="#zed">Zed</a></h2>
+<p>Zed support is provided by the <a href="https://github.com/jsinger67/zed-parol">zed-parol</a> extension.
+It bundles the Tree-sitter grammar
+(<a href="https://github.com/jsinger67/tree-sitter-parol">tree-sitter-parol</a>) together with highlight
+queries, so both syntax highlighting and all <code>parol-ls</code> features work out of the box.</p>
+<p>The extension is installed as a dev extension from a local clone (Zed compiles the grammar and
+the extension automatically on first install, which requires an internet connection):</p>
+<ol>
+<li>
+<p>Clone the extension repository:</p>
+<pre><code class="language-shell">git clone https://github.com/jsinger67/zed-parol.git
+</code></pre>
+</li>
+<li>
+<p>Make sure <code>parol-ls</code> is installed and on your PATH (<code>cargo install --force parol-ls</code>).</p>
+</li>
+<li>
+<p>In Zed, open the Extensions page and choose <strong>Install Dev Extension</strong>, then select the
+cloned directory.</p>
+</li>
+<li>
+<p>Open any <code>.par</code> file. The status bar should show the language <code>Parol</code>, syntax highlighting is
+active, and diagnostics/hover/goto-definition/rename/formatting are provided by <code>parol-ls</code>,
+started automatically with <code>--stdio</code>.</p>
+</li>
+</ol>
+<p>If something does not work, check the Zed log (<code>zed: open log</code> command) for grammar compilation or
+language server startup errors.</p>
+<h2 id="verification"><a class="header" href="#verification">Verification</a></h2>
+<p>Whatever editor you use, the following quick check confirms that everything works:</p>
+<ol>
+<li>
+<p>Create a grammar file with an intentional syntax error, for example a missing closing parenthesis:</p>
+<pre><code>%start Expr
+
+%%
+
+Expr: Term { ('+' | '-' Term };
+Term: Factor;
+Factor: Number | '(' Expr ')' | '-' Factor;
+Number: /\d+/;
+</code></pre>
+</li>
+<li>
+<p>Open the file in your editor. <code>parol-ls</code> should report syntax errors at the position of the
+unmatched brace and semicolon, within a second or so.</p>
+</li>
+<li>
+<p>Fix the error (<code>'-' Term }</code> → <code>'-' Term })</code>). The diagnostics should disappear.</p>
+</li>
+<li>
+<p>Place the cursor on a non-terminal symbol (e. g. <code>Factor</code>) and invoke your editor’s go-to-definition
+and hover commands; both should work. Rename should work for non-start symbols.</p>
+</li>
+</ol>
+<h2 id="compatibility-matrix"><a class="header" href="#compatibility-matrix">Compatibility Matrix</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Editor</th><th>Setup</th><th>Diagnostics</th><th>Go to Definition</th><th>Hover</th><th>Symbols</th><th>Rename</th><th>Formatting</th><th>Syntax Highlighting</th></tr>
+</thead>
+<tbody>
+<tr><td>VS Code</td><td>parol-vscode extension</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓ (TextMate grammar)</td></tr>
+<tr><td>Neovim ≥ 0.11</td><td>built-in LSP, this page</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>via tree-sitter-parol</td></tr>
+<tr><td>Helix</td><td>config.toml, this page</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>requires grammar integration</td></tr>
+<tr><td>Emacs (eglot)</td><td>eglot, this page</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>none (no Tree-sitter)</td></tr>
+<tr><td>Zed</td><td>zed-parol extension</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓ (bundled grammar + queries)</td></tr>
+</tbody>
+</table>
+</div>
+<p>✓ means: provided by <code>parol-ls</code> and verified to work with the setup shown above.</p>
+<h2 id="troubleshooting"><a class="header" href="#troubleshooting">Troubleshooting</a></h2>
+<ul>
+<li><strong>The editor reports “server not found” or the client never attaches.</strong> Check that <code>parol-ls</code>
+is on the PATH visible to the editor process, and that the command line includes <code>--stdio</code>.
+Running <code>parol-ls --version</code> in a shell of the editor’s environment is a quick sanity check.</li>
+<li><strong>No diagnostics appear.</strong> Make sure the file type of <code>.par</code> files is registered (Neovim:
+<code>vim.filetype.add</code>, Helix/Emacs: <code>file-types</code>/<code>auto-mode-alist</code> as shown above) and that the
+server actually started (Neovim: check with <code>vim.lsp.get_clients()</code>; Emacs eglot: <code>M-x eglot</code>).</li>
+<li><strong>Diagnostics are delayed or the editor feels slow with large grammars.</strong> Lower the lookahead
+limit by adding <code>-k 2</code> to the server command line.</li>
+<li><strong>Formatting does not change the document.</strong> Formatting reformats the whole grammar file; it is
+triggered explicitly (Neovim: <code>vim.lsp.buf.format()</code>, Helix: <code>M-x</code> format command via LSP, Emacs:
+<code>M-x eglot-format-buffer</code>).</li>
+</ul>
+<p>For issues with the language server itself, please
+<a href="https://github.com/jsinger67/parol/issues">open an issue in the parol repository</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-syntax-of-parols-grammar-description"><a class="header" href="#the-syntax-of-parols-grammar-description">The Syntax of <code>parol</code>’s Grammar Description</a></h1>
 <p>The definition of the PAR grammar is provided in the PAR grammar
